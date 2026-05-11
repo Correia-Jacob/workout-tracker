@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<title>Workout Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F4F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EFE9;
+    --border: #E8E6DF;
+    --text: #1C1B18;
+    --text2: #6B6860;
+    --text3: #A09E97;
+
+    --push:   #C8553D;
+    --push-bg:#FDF1EE;
+    --pull:   #3D6B8E;
+    --pull-bg:#EEF4FA;
+    --legs:   #5C7A4E;
+    --legs-bg:#EEF5EB;
+    --cardio: #7B6EA0;
+    --cardio-bg:#F3F0F9;
+    --body:   #B8813A;
+    --body-bg:#FDF5E8;
+
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.10);
+
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+
+  #app {
+    display: flex; flex-direction: column;
+    height: 100dvh; max-width: 430px; margin: 0 auto;
+    position: relative; overflow: hidden;
+  }
+
+  .status-bar {
+    height: var(--safe-top);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  .top-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 20px 12px;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .top-nav h1 {
+    font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .top-nav .date-chip {
+    font-size: 12px; font-weight: 500; color: var(--text2);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 5px 11px; border-radius: 20px;
+  }
+
+  .tab-bar {
+    display: flex; gap: 6px; padding: 0 20px 14px;
+    overflow-x: auto; flex-shrink: 0;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: var(--surface); cursor: pointer; transition: all 0.2s ease;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--text2); white-space: nowrap;
+  }
+  .tab-btn .tab-icon { font-size: 15px; }
+  .tab-btn.active {
+    border-color: transparent; color: #fff;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .tab-btn.push.active  { background: var(--push); }
+  .tab-btn.pull.active  { background: var(--pull); }
+  .tab-btn.legs.active  { background: var(--legs); }
+  .tab-btn.cardio.active{ background: var(--cardio); }
+  .tab-btn.body.active  { background: var(--body); }
+
+  .scroll-area {
+    flex: 1; overflow-y: auto; padding: 0 16px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  .panel { display: none; animation: fadeUp 0.25s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 0 16px;
+  }
+  .section-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .section-header h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .section-header p  { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  .date-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 14px 16px;
+    margin-bottom: 12px; display: flex; align-items: center;
+    gap: 10px; box-shadow: var(--shadow);
+  }
+  .date-card label { font-size: 13px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+  .date-card input[type="date"] {
+    flex: 1; border: none; background: transparent;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    color: var(--text); outline: none; text-align: right;
+  }
+
+  .exercise-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 10px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .exercise-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px 10px;
+  }
+  .exercise-name {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
+  }
+  .exercise-target {
+    font-size: 12px; font-weight: 500; padding: 3px 9px;
+    border-radius: 20px; flex-shrink: 0;
+  }
+  .sets-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .set-cell {
+    background: var(--surface); padding: 10px 8px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .set-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.4px;
+    color: var(--text3); text-transform: uppercase;
+  }
+  .set-inputs {
+    display: flex; align-items: center; gap: 4px; width: 100%;
+  }
+  .set-input {
+    flex: 1; border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 7px 4px; text-align: center;
+    font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500;
+    color: var(--text); background: var(--surface2); outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none; appearance: none;
+    width: 100%;
+  }
+  .set-input:focus { background: #fff; }
+  .set-sub { font-size: 10px; color: var(--text3); font-weight: 500; }
+  .set-notes {
+    padding: 8px 16px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .set-notes input {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--text); background: var(--surface2); outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .set-notes input::placeholder { color: var(--text3); }
+  .set-notes input:focus { border-color: var(--text3); background: #fff; }
+
+  .cardio-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 10px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .cardio-header {
+    padding: 14px 16px 10px;
+    font-size: 15px; font-weight: 600;
+  }
+  .cardio-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1px; background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .cardio-cell {
+    background: var(--surface); padding: 10px 12px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cardio-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--text3);
+  }
+  .cardio-input {
+    border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-family: 'DM Mono', monospace;
+    font-size: 14px; font-weight: 500; color: var(--text);
+    background: var(--surface2); outline: none; width: 100%;
+    transition: border-color 0.15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .cardio-input:focus { border-color: var(--cardio); background: #fff; }
+  .cardio-input::placeholder { color: var(--text3); font-family: 'DM Sans', sans-serif; font-size: 13px; }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .metric-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .metric-card.full { grid-column: span 2; }
+  .metric-icon { font-size: 18px; margin-bottom: 6px; }
+  .metric-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .metric-input {
+    border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; font-family: 'DM Mono', monospace;
+    font-size: 16px; font-weight: 500; color: var(--text);
+    background: var(--surface2); outline: none; width: 100%;
+    transition: border-color 0.15s; -webkit-appearance: none;
+  }
+  .metric-input:focus { border-color: var(--body); background: #fff; }
+  .metric-input::placeholder { color: var(--text3); font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+  .dash-greeting {
+    padding: 4px 0 14px;
+  }
+  .dash-greeting h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.4px;
+  }
+  .dash-greeting p { font-size: 14px; color: var(--text2); margin-top: 3px; }
+
+  .today-widget {
+    border-radius: var(--radius); margin-bottom: 10px;
+    overflow: hidden; box-shadow: var(--shadow-md);
+    border: 1px solid transparent;
+  }
+  .today-widget-header {
+    padding: 14px 16px 10px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .today-day-badge {
+    display: flex; flex-direction: column; align-items: center;
+    background: rgba(255,255,255,0.2); border-radius: 10px;
+    padding: 6px 10px; flex-shrink: 0; min-width: 44px;
+  }
+  .today-day-name {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; opacity: 0.85;
+  }
+  .today-day-num {
+    font-size: 22px; font-weight: 700; line-height: 1.1;
+  }
+  .today-header-text { flex: 1; }
+  .today-title {
+    font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+    color: #fff;
+  }
+  .today-subtitle {
+    font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px;
+  }
+  .today-blocks {
+    display: flex; flex-direction: column; gap: 1px;
+    background: rgba(0,0,0,0.08);
+  }
+  .today-block {
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.10); cursor: pointer;
+    transition: background 0.15s; text-decoration: none;
+  }
+  .today-block:active { background: rgba(255,255,255,0.18); }
+  .today-block-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+  }
+  .today-block-info { flex: 1; }
+  .today-block-name {
+    font-size: 14px; font-weight: 600; color: #fff;
+  }
+  .today-block-detail {
+    font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 1px;
+  }
+  .today-block-pill {
+    font-size: 10px; font-weight: 600; padding: 3px 8px;
+    border-radius: 20px; background: rgba(255,255,255,0.22);
+    color: rgba(255,255,255,0.9); letter-spacing: 0.2px; white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .dash-cards {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dash-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 18px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow); cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none; text-decoration: none;
+  }
+  .dash-card:active { transform: scale(0.98); box-shadow: var(--shadow); }
+  .dash-card-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .dash-card-text { flex: 1; }
+  .dash-card-title { font-size: 16px; font-weight: 600; }
+  .dash-card-sub   { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .dash-card-arrow {
+    font-size: 18px; color: var(--text3); font-weight: 300;
+  }
+
+  .streak-bar {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 16px 18px;
+    margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .streak-bar h3 { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+  .week-dots { display: flex; gap: 8px; }
+  .week-dot {
+    flex: 1; height: 6px; border-radius: 3px; background: var(--border);
+    transition: background 0.3s ease;
+  }
+
+  .save-btn {
+    margin: 16px 0 8px; padding: 15px;
+    border-radius: var(--radius); border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    color: white; width: 100%; letter-spacing: 0.1px;
+    transition: transform 0.15s, opacity 0.15s;
+    -webkit-appearance: none;
+  }
+  .save-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  .bottom-spacer {
+    height: calc(var(--safe-bottom) + 16px);
+    flex-shrink: 0;
+  }
+
+  .toast {
+    position: fixed; bottom: calc(var(--safe-bottom) + 16px);
+    left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--text); color: #fff;
+    padding: 10px 20px; border-radius: 50px;
+    font-size: 13px; font-weight: 500; white-space: nowrap;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Color theming per section */
+  .push-theme  .set-input:focus { border-color: var(--push); }
+  .push-theme  .set-notes input:focus { border-color: var(--push); }
+  .pull-theme  .set-input:focus { border-color: var(--pull); }
+  .pull-theme  .set-notes input:focus { border-color: var(--pull); }
+  .legs-theme  .set-input:focus { border-color: var(--legs); }
+  .legs-theme  .set-notes input:focus { border-color: var(--legs); }
+
+  /* History panel */
+  .history-section { margin-bottom: 18px; }
+  .history-section-title {
+    font-size: 13px; font-weight: 700; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 0 2px 8px;
+  }
+  .history-entry {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 8px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .history-entry-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+  }
+  .history-entry-date { font-size: 14px; font-weight: 600; }
+  .history-entry-tag {
+    font-size: 11px; font-weight: 600; padding: 3px 9px;
+    border-radius: 20px; color: #fff;
+  }
+  .history-entry-body {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px 12px;
+  }
+  .history-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-row:last-child { border-bottom: none; }
+  .history-row-name { font-size: 13px; color: var(--text2); }
+  .history-row-vals { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--text); }
+  .history-empty {
+    text-align: center; padding: 40px 20px;
+    color: var(--text3); font-size: 14px;
+  }
+  .history-empty span { font-size: 32px; display: block; margin-bottom: 8px; }
+
+  /* Delete btn */
+  .history-delete-btn {
+    font-size: 11px; color: #C8553D; background: none; border: none;
+    cursor: pointer; padding: 4px 8px; font-family: 'DM Sans', sans-serif;
+    font-weight: 500; margin-top: 8px;
+  }
+
+  /* Backup panel */
+  .backup-warning {
+    background: #FDF5E8; border: 1px solid #F0E0C0; border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px;
+    display: flex; gap: 10px; align-items: flex-start;
+    font-size: 13px; color: var(--text2); line-height: 1.5;
+  }
+  .backup-warning strong { color: var(--text); }
+  .backup-warning-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .backup-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 14px 16px;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .backup-card-icon { font-size: 22px; }
+  .backup-card-title { font-size: 14px; font-weight: 600; }
+  .backup-card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .backup-section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--text3); padding: 0 2px 8px;
+  }
+  .backup-action-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 14px 16px;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow); cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .backup-action-card:active { transform: scale(0.98); }
+  .backup-action-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .backup-action-body { flex: 1; }
+  .backup-action-title { font-size: 15px; font-weight: 600; }
+  .backup-action-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .backup-action-arrow { font-size: 18px; color: var(--text3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="status-bar"></div>
+
+  <div class="top-nav">
+    <h1>Workout</h1>
+    <div class="date-chip" id="today-date"></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard',this)">
+      <span class="tab-icon">🏠</span> Home
+    </button>
+    <button class="tab-btn push" data-tab="push" onclick="switchTab('push',this)">
+      <span class="tab-icon">💪</span> Push
+    </button>
+    <button class="tab-btn pull" data-tab="pull" onclick="switchTab('pull',this)">
+      <span class="tab-icon">🏋️</span> Pull
+    </button>
+    <button class="tab-btn legs" data-tab="legs" onclick="switchTab('legs',this)">
+      <span class="tab-icon">🦵</span> Legs
+    </button>
+    <button class="tab-btn cardio" data-tab="cardio" onclick="switchTab('cardio',this)">
+      <span class="tab-icon">🏃</span> Cardio
+    </button>
+    <button class="tab-btn body" data-tab="body" onclick="switchTab('body',this)">
+      <span class="tab-icon">📏</span> Body
+    </button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history',this)">
+      <span class="tab-icon">📋</span> History
+    </button>
+    <button class="tab-btn" data-tab="settings" onclick="switchTab('settings',this)">
+      <span class="tab-icon">⚙️</span> Backup
+    </button>
+  </div>
+
+  <div class="scroll-area" id="scroll-area">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="dash-greeting">
+        <h2 id="greeting-text">Good morning 👋</h2>
+        <p>What's the plan today?</p>
+      </div>
+      <div id="today-widget-mount"></div>
+      <div class="streak-bar">
+        <h3>This week</h3>
+        <div class="week-dots" id="week-dots"></div>
+      </div>
+      <div class="dash-cards">
+        <div class="dash-card" onclick="switchTab('push', document.querySelector('[data-tab=push]'))">
+          <div class="dash-card-icon" style="background:var(--push-bg)">💪</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">Push Day</div>
+            <div class="dash-card-sub">Chest · Shoulders · Triceps</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+        <div class="dash-card" onclick="switchTab('pull', document.querySelector('[data-tab=pull]'))">
+          <div class="dash-card-icon" style="background:var(--pull-bg)">🏋️</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">Pull Day</div>
+            <div class="dash-card-sub">Back · Biceps · Rear Delts</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+        <div class="dash-card" onclick="switchTab('legs', document.querySelector('[data-tab=legs]'))">
+          <div class="dash-card-icon" style="background:var(--legs-bg)">🦵</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">Legs Day</div>
+            <div class="dash-card-sub">Quads · Hamstrings · Glutes · Calves</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+        <div class="dash-card" onclick="switchTab('cardio', document.querySelector('[data-tab=cardio]'))">
+          <div class="dash-card-icon" style="background:var(--cardio-bg)">🏃</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">Cardio</div>
+            <div class="dash-card-sub">Zone 2 · Intervals · Endurance</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+        <div class="dash-card" onclick="switchTab('body', document.querySelector('[data-tab=body]'))">
+          <div class="dash-card-icon" style="background:var(--body-bg)">📏</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">Body Measurements</div>
+            <div class="dash-card-sub">Weight · Measurements · Sleep</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+        <div class="dash-card" onclick="switchTab('history', document.querySelector('[data-tab=history]'))">
+          <div class="dash-card-icon" style="background:#F0EFE9">📋</div>
+          <div class="dash-card-text">
+            <div class="dash-card-title">History</div>
+            <div class="dash-card-sub">View past workouts &amp; measurements</div>
+          </div>
+          <div class="dash-card-arrow">›</div>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+
+    <!-- PUSH DAY -->
+    <div class="panel push-theme" id="panel-push">
+      <div class="section-header">
+        <div class="section-icon" style="background:var(--push-bg)">💪</div>
+        <div>
+          <h2>Push Day</h2>
+          <p>Chest · Shoulders · Triceps</p>
+        </div>
+      </div>
+      <div class="date-card">
+        <label>Date</label>
+        <input type="date" id="push-date">
+      </div>
+      <div id="push-exercises"></div>
+      <button class="save-btn" style="background:var(--push)" onclick="saveWorkout('push')">
+        Save Push Workout
+      </button>
+    </div>
+
+    <!-- PULL DAY -->
+    <div class="panel pull-theme" id="panel-pull">
+      <div class="section-header">
+        <div class="section-icon" style="background:var(--pull-bg)">🏋️</div>
+        <div>
+          <h2>Pull Day</h2>
+          <p>Back · Biceps · Rear Delts</p>
+        </div>
+      </div>
+      <div class="date-card">
+        <label>Date</label>
+        <input type="date" id="pull-date">
+      </div>
+      <div id="pull-exercises"></div>
+      <button class="save-btn" style="background:var(--pull)" onclick="saveWorkout('pull')">
+        Save Pull Workout
+      </button>
+    </div>
+
+    <!-- LEGS DAY -->
+    <div class="panel legs-theme" id="panel-legs">
+      <div class="section-header">
+        <div class="section-icon" style="background:var(--legs-bg)">🦵</div>
+        <div>
+          <h2>Legs Day</h2>
+          <p>Quads · Hamstrings · Glutes · Calves</p>
+        </div>
+      </div>
+      <div class="date-card">
+        <label>Date</label>
+        <input type="date" id="legs-date">
+      </div>
+      <div id="legs-exercises"></div>
+      <button class="save-btn" style="background:var(--legs)" onclick="saveWorkout('legs')">
+        Save Legs Workout
+      </button>
+    </div>
+
+    <!-- CARDIO -->
+    <div class="panel cardio-theme" id="panel-cardio">
+      <div class="section-header">
+        <div class="section-icon" style="background:var(--cardio-bg)">🏃</div>
+        <div>
+          <h2>Cardio</h2>
+          <p>Zone 2 · Intervals · Endurance</p>
+        </div>
+      </div>
+      <div class="date-card">
+        <label>Date</label>
+        <input type="date" id="cardio-date">
+      </div>
+      <div id="cardio-sessions"></div>
+      <button class="save-btn" style="background:var(--cardio)" onclick="saveWorkout('cardio')">
+        Save Cardio Session
+      </button>
+    </div>
+
+    <!-- BODY MEASUREMENTS -->
+    <div class="panel body-theme" id="panel-body">
+      <div class="section-header">
+        <div class="section-icon" style="background:var(--body-bg)">📏</div>
+        <div>
+          <h2>Body Measurements</h2>
+          <p>Track your progress over time</p>
+        </div>
+      </div>
+      <div class="date-card">
+        <label>Date</label>
+        <input type="date" id="body-date">
+      </div>
+      <div class="metrics-grid" id="body-metrics"></div>
+      <button class="save-btn" style="background:var(--body)" onclick="saveWorkout('body')">
+        Save Measurements
+      </button>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="panel" id="panel-history">
+      <div class="section-header">
+        <div class="section-icon" style="background:#F0EFE9">📋</div>
+        <div>
+          <h2>History</h2>
+          <p>Your past workouts &amp; measurements</p>
+        </div>
+      </div>
+      <div id="history-content"></div>
+      <div style="height:16px"></div>
+    </div>
+
+    <!-- SETTINGS / BACKUP -->
+    <div class="panel" id="panel-settings">
+      <div class="section-header">
+        <div class="section-icon" style="background:#F0EFE9">⚙️</div>
+        <div>
+          <h2>Backup &amp; Restore</h2>
+          <p>Keep your data safe</p>
+        </div>
+      </div>
+
+      <!-- Storage status -->
+      <div class="backup-card" id="storage-status-card">
+        <div class="backup-card-icon">💾</div>
+        <div class="backup-card-body">
+          <div class="backup-card-title">Storage Status</div>
+          <div class="backup-card-sub" id="storage-status-text">Checking…</div>
+        </div>
+      </div>
+
+      <!-- Warning -->
+      <div class="backup-warning">
+        <div class="backup-warning-icon">⚠️</div>
+        <div>
+          <strong>Important:</strong> Safari may clear local storage when the app hasn't been used for a few weeks, or if your device runs low on storage. <strong>Export regularly</strong> to keep your data safe — it saves as a JSON file to Files / iCloud Drive.
+        </div>
+      </div>
+
+      <div class="backup-section-label">Export</div>
+
+      <div class="backup-action-card" onclick="exportData()">
+        <div class="backup-action-icon" style="background:#EEF5EB;color:#5C7A4E">⬆️</div>
+        <div class="backup-action-body">
+          <div class="backup-action-title">Export All Data</div>
+          <div class="backup-action-sub">Downloads a .json backup file to Files</div>
+        </div>
+        <div class="backup-action-arrow">›</div>
+      </div>
+
+      <div class="backup-section-label" style="margin-top:8px">Import</div>
+
+      <div class="backup-action-card" onclick="document.getElementById('import-file').click()">
+        <div class="backup-action-icon" style="background:#EEF4FA;color:#3D6B8E">⬇️</div>
+        <div class="backup-action-body">
+          <div class="backup-action-title">Import from Backup</div>
+          <div class="backup-action-sub">Restore from a previously exported .json file</div>
+        </div>
+        <div class="backup-action-arrow">›</div>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+
+      <div class="backup-section-label" style="margin-top:8px">Danger Zone</div>
+
+      <div class="backup-action-card" onclick="clearAllData()" style="border-color:#FDE8E4">
+        <div class="backup-action-icon" style="background:#FDF1EE;color:#C8553D">🗑️</div>
+        <div class="backup-action-body">
+          <div class="backup-action-title" style="color:#C8553D">Clear All Data</div>
+          <div class="backup-action-sub">Permanently delete all workouts &amp; measurements</div>
+        </div>
+        <div class="backup-action-arrow" style="color:#C8553D">›</div>
+      </div>
+
+      <div style="height:24px"></div>
+    </div>
+
+  </div>
+
+  <div class="bottom-spacer"></div>
+</div>
+
+<div class="toast" id="toast">✓ Saved!</div>
+
+<script>
+// ── Data Definitions ──────────────────────────────────────────────────────────
+
+const PUSH_EXERCISES = [
+  { name: "Flat Bench Press",      target: "3×10" },
+  { name: "Incline Barbell Press", target: "3×10" },
+  { name: "Overhead Press",        target: "3×10" },
+  { name: "Weighted Dip",          target: "3×10" },
+  { name: "Cable Lateral Raises",  target: "4×12" },
+  { name: "Triceps Extension",     target: "3×10" },
+];
+
+const PULL_EXERCISES = [
+  { name: "Deadlift",                        target: "Heavy" },
+  { name: "Barbell Row",                     target: "3×8"  },
+  { name: "Lat Pulldown",                    target: "3×10" },
+  { name: "Pull Ups",                        target: "Bodyweight" },
+  { name: "Incline Dumbbell Curl",           target: "4×12" },
+  { name: "Rear Delt Fly",                   target: "3×15" },
+  { name: "Face Pull",                       target: "4×12" },
+  { name: "Cable Lateral Raise (rear-lean)", target: "3×15" },
+];
+
+const LEGS_EXERCISES = [
+  { name: "Squat",               target: "3×8"  },
+  { name: "Romanian Deadlift",   target: "3×10" },
+  { name: "Hip Thrust",          target: "3×12" },
+  { name: "Lunge",               target: "3×12" },
+  { name: "Standing Calf Raise", target: "4×15" },
+  { name: "Cable Crunch",        target: "3×12" },
+];
+
+const CARDIO_TYPES = [
+  { name: "Zone 2",            hint: "30–40 min, conversational pace" },
+  { name: "VO2 Max Intervals", hint: "8×(1 min hard + 2 min easy)"   },
+  { name: "Long Zone 2",       hint: "45–75 min steady"               },
+  { name: "Custom",            hint: "Enter your own session"         },
+];
+
+const BODY_METRICS = [
+  { key:"weight", label:"Body Weight", icon:"⚖️", unit:"lbs/kg", full:false },
+  { key:"waist",  label:"Waist",       icon:"📏", unit:"inches", full:false },
+  { key:"chest",  label:"Chest",       icon:"🫁", unit:"inches", full:false },
+  { key:"arms",   label:"Arms",        icon:"💪", unit:"inches", full:false },
+  { key:"thighs", label:"Thighs",      icon:"🦵", unit:"inches", full:false },
+  { key:"rhr",    label:"Resting HR",  icon:"❤️", unit:"bpm",    full:false },
+  { key:"sleep",  label:"Sleep",       icon:"😴", unit:"hours",  full:false },
+  { key:"notes",  label:"Notes",       icon:"📝", unit:"",       full:true  },
+];
+
+const WEEKLY_PLAN = {
+  1: {
+    label: 'Push (Heavy)', color1: '#B84A34', color2: '#D4614A',
+    blocks: [
+      { icon: '💪', name: 'Push Day', detail: 'Upper Chest · Side Delts · Triceps', pill: 'Heavy', tab: 'push' },
+      { icon: '🫀', name: 'Zone 2 Cardio', detail: '30–40 min · 60–70% max HR', pill: 'After lift', tab: 'cardio' },
+    ]
+  },
+  2: {
+    label: 'Pull (Width)', color1: '#2E5F82', color2: '#3D78A0',
+    blocks: [
+      { icon: '🏋️', name: 'Pull Day', detail: 'Lat Width · Biceps · Rear Delts', pill: 'Width focus', tab: 'pull' },
+      { icon: '⚡', name: 'VO₂ Max Intervals', detail: '6–8 × (1 min hard + 2 min easy)', pill: 'High intensity', tab: 'cardio' },
+    ]
+  },
+  3: {
+    label: 'Legs', color1: '#4A6B3E', color2: '#608C52',
+    blocks: [
+      { icon: '🦵', name: 'Legs Day', detail: 'Squat · RDL · Hip Thrust · Calves', pill: 'Maintenance', tab: 'legs' },
+      { icon: '🚫', name: 'No Cardio Today', detail: 'Legs need full recovery — skip it', pill: 'Rest', tab: null },
+    ]
+  },
+  4: {
+    label: 'Push (Volume)', color1: '#B84A34', color2: '#D4614A',
+    blocks: [
+      { icon: '💪', name: 'Push Day', detail: 'Volume + Delts emphasis', pill: 'Volume', tab: 'push' },
+      { icon: '🫀', name: 'Zone 2 Cardio', detail: '30–40 min · 60–70% max HR', pill: 'After lift', tab: 'cardio' },
+    ]
+  },
+  5: {
+    label: 'Pull (Pump)', color1: '#2E5F82', color2: '#3D78A0',
+    blocks: [
+      { icon: '🏋️', name: 'Pull Day', detail: 'Pump + Lat focus', pill: 'Pump focus', tab: 'pull' },
+      { icon: '🫀', name: 'Zone 2 Cardio', detail: '30–40 min · 60–70% max HR', pill: 'After lift', tab: 'cardio' },
+    ]
+  },
+  6: {
+    label: 'Legs', color1: '#4A6B3E', color2: '#608C52',
+    blocks: [
+      { icon: '🦵', name: 'Legs Day', detail: 'Squat · RDL · Hip Thrust · Calves', pill: 'Athletic', tab: 'legs' },
+      { icon: '🚫', name: 'No Cardio Today', detail: 'Legs need full recovery — skip it', pill: 'Rest', tab: null },
+    ]
+  },
+  0: {
+    label: 'Long Zone 2', color1: '#7B6EA0', color2: '#9280B8',
+    blocks: [
+      { icon: '🧘', name: 'Long Zone 2', detail: '45–75 min steady state', pill: 'Fat oxidation', tab: 'cardio' },
+      { icon: '💜', name: 'Cardiac Remodeling', detail: 'Low intensity · no weights today', pill: 'Recovery', tab: null },
+    ]
+  },
+};
+
+// ── Storage (IndexedDB primary, localStorage mirror) ──────────────────────────
+
+let idb = null;
+
+function openIDB() {
+  return new Promise((resolve) => {
+    if (idb) return resolve(idb);
+    const req = indexedDB.open('WorkoutTracker', 1);
+    req.onupgradeneeded = e => {
+      e.target.result.createObjectStore('kv');
+    };
+    req.onsuccess = e => { idb = e.target.result; resolve(idb); };
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function save(key, data) {
+  const json = JSON.stringify(data);
+  // Write to localStorage as fast mirror
+  try { localStorage.setItem('wt_' + key, json); } catch(e) {}
+  // Write to IndexedDB as primary durable store
+  try {
+    const db = await openIDB();
+    if (db) {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(json, 'wt_' + key);
+    }
+  } catch(e) {}
+}
+
+async function load(key) {
+  // Try IndexedDB first
+  try {
+    const db = await openIDB();
+    if (db) {
+      return await new Promise((resolve) => {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get('wt_' + key);
+        req.onsuccess = () => {
+          if (req.result) resolve(JSON.parse(req.result));
+          else resolve(loadSync(key)); // fall back to localStorage
+        };
+        req.onerror = () => resolve(loadSync(key));
+      });
+    }
+  } catch(e) {}
+  return loadSync(key);
+}
+
+function loadSync(key) {
+  try { return JSON.parse(localStorage.getItem('wt_' + key)); } catch(e) { return null; }
+}
+
+// Sync wrappers for places that call load() synchronously (pre-IDB init)
+// After init these are replaced with async calls where needed
+function saveSync(key, data) {
+  const json = JSON.stringify(data);
+  try { localStorage.setItem('wt_' + key, json); } catch(e) {}
+  save(key, data); // fire-and-forget async IDB write
+}
+
+// ── Export / Import / Clear ───────────────────────────────────────────────────
+
+async function getAllStorageData() {
+  const KEYS = ['history','week_logged','push_last','pull_last','legs_last','cardio_last','body_last'];
+  const out = {};
+  for (const k of KEYS) {
+    const val = await load(k);
+    if (val !== null) out[k] = val;
+  }
+  return out;
+}
+
+async function exportData() {
+  const data = await getAllStorageData();
+  const payload = {
+    _version: 1,
+    _exportedAt: new Date().toISOString(),
+    _app: 'WorkoutTracker',
+    ...data
+  };
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `workout-backup-${dateStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('✓ Exported!');
+  updateStorageStatus();
+}
+
+async function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const payload = JSON.parse(text);
+    if (payload._app !== 'WorkoutTracker') {
+      alert('This doesn\'t look like a Workout Tracker backup file.');
+      return;
+    }
+    if (!confirm(`Import backup from ${payload._exportedAt?.slice(0,10) || 'unknown date'}?\n\nThis will MERGE with your current data (new entries from the backup will be added, existing entries kept).`)) return;
+
+    // Merge history
+    const existingHistory = loadSync('history') || [];
+    const importedHistory = payload.history || [];
+    const merged = [...existingHistory];
+    for (const entry of importedHistory) {
+      const exists = merged.find(e => e.type === entry.type && e.date === entry.date);
+      if (!exists) merged.push(entry);
+    }
+    merged.sort((a,b) => b.savedAt - a.savedAt);
+    await save('history', merged.slice(0, 200));
+
+    // Restore last-session data if not already present
+    const LAST_KEYS = ['push_last','pull_last','legs_last','cardio_last','body_last'];
+    for (const k of LAST_KEYS) {
+      if (payload[k] && !loadSync(k)) await save(k, payload[k]);
+    }
+
+    // Restore week_logged
+    if (payload.week_logged) await save('week_logged', payload.week_logged);
+
+    showToast('✓ Imported!');
+    renderWeekDots();
+    updateStorageStatus();
+    event.target.value = '';
+  } catch(e) {
+    alert('Failed to import: ' + e.message);
+  }
+}
+
+async function clearAllData() {
+  if (!confirm('Delete ALL workout data? This cannot be undone.\n\nExport a backup first if you want to keep your data.')) return;
+  const KEYS = ['history','week_logged','push_last','pull_last','legs_last','cardio_last','body_last'];
+  for (const k of KEYS) {
+    localStorage.removeItem('wt_' + k);
+    try {
+      const db = await openIDB();
+      if (db) {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').delete('wt_' + k);
+      }
+    } catch(e) {}
+  }
+  renderWeekDots();
+  updateStorageStatus();
+  showToast('All data cleared');
+}
+
+async function updateStorageStatus() {
+  const el = document.getElementById('storage-status-text');
+  if (!el) return;
+  const history = await load('history') || [];
+  const count = history.length;
+  const idbOk = idb !== null;
+  const lsOk = (() => { try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); return true; } catch(e){ return false; } })();
+  const lastExport = loadSync('last_export');
+  const storage = [idbOk ? 'IndexedDB ✓' : '', lsOk ? 'localStorage ✓' : ''].filter(Boolean).join(' · ');
+  el.textContent = `${count} entries saved · ${storage}`;
+}
+
+// Persistent history log
+async function appendHistory(type, date, data) {
+  const all = loadSync('history') || [];
+  const filtered = all.filter(e => !(e.type === type && e.date === date));
+  filtered.unshift({ type, date, data, savedAt: Date.now() });
+  await save('history', filtered.slice(0, 200));
+}
+
+// ── Today Widget ──────────────────────────────────────────────────────────────
+
+function renderTodayWidget() {
+  const now = new Date();
+  const dow = now.getDay();
+  const plan = WEEKLY_PLAN[dow];
+  const mount = document.getElementById('today-widget-mount');
+  if (!mount) return;
+
+  const dayShort = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const dayNum = now.getDate();
+
+  const blocksHTML = plan.blocks.map(b => {
+    const clickAttr = b.tab
+      ? `onclick="switchTab('${b.tab}', document.querySelector('[data-tab=${b.tab}]'))"`
+      : '';
+    const cursor = b.tab ? 'cursor:pointer' : 'cursor:default;opacity:0.75';
+    return `
+      <div class="today-block" ${clickAttr} style="${cursor}">
+        <div class="today-block-icon">${b.icon}</div>
+        <div class="today-block-info">
+          <div class="today-block-name">${b.name}</div>
+          <div class="today-block-detail">${b.detail}</div>
+        </div>
+        <div class="today-block-pill">${b.pill}</div>
+      </div>`;
+  }).join('');
+
+  mount.innerHTML = `
+    <div class="today-widget" style="background:linear-gradient(135deg,${plan.color1},${plan.color2})">
+      <div class="today-widget-header">
+        <div class="today-day-badge">
+          <div class="today-day-name" style="color:rgba(255,255,255,0.8)">${dayShort[dow]}</div>
+          <div class="today-day-num" style="color:#fff">${dayNum}</div>
+        </div>
+        <div class="today-header-text">
+          <div class="today-title">Today: ${plan.label}</div>
+          <div class="today-subtitle">${dayNames[dow]} · Tap a block to log</div>
+        </div>
+      </div>
+      <div class="today-blocks">${blocksHTML}</div>
+    </div>`;
+}
+
+// ── Setup ─────────────────────────────────────────────────────────────────────
+
+function setupDates() {
+  const now = new Date();
+  const h = now.getHours();
+  const greet = h < 12 ? 'Good morning 👋' : h < 17 ? 'Good afternoon 👋' : 'Good evening 👋';
+  document.getElementById('greeting-text').textContent = greet;
+
+  const dateStr = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+  document.getElementById('today-date').textContent = dateStr;
+
+  const iso = now.toISOString().slice(0, 10);
+  ['push','pull','legs','cardio','body'].forEach(t => {
+    const el = document.getElementById(t + '-date');
+    if (el) el.value = iso;
+  });
+}
+
+function renderWeekDots() {
+  const container = document.getElementById('week-dots');
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const logged = loadSync('week_logged') || {};
+  const colors = { push:'var(--push)', pull:'var(--pull)', legs:'var(--legs)', cardio:'var(--cardio)', body:'var(--body)' };
+  container.innerHTML = days.map((d,i) => {
+    const color = logged[i] ? (colors[logged[i]] || 'var(--text2)') : 'var(--border)';
+    return `<div class="week-dot" style="background:${color}" title="${d}"></div>`;
+  }).join('');
+}
+
+// ── Build Exercises ───────────────────────────────────────────────────────────
+
+function buildExercises(type, exercises) {
+  const container = document.getElementById(type + '-exercises');
+  const stored = loadSync(type + '_last') || {};
+  const colorVar = type === 'push' ? 'push' : type === 'pull' ? 'pull' : 'legs';
+
+  container.innerHTML = exercises.map((ex, idx) => {
+    const k = `ex${idx}`;
+    const d = stored[k] || {};
+    return `
+    <div class="exercise-card">
+      <div class="exercise-header">
+        <div class="exercise-name">${ex.name}</div>
+        <div class="exercise-target" style="background:var(--${colorVar}-bg);color:var(--${colorVar})">${ex.target}</div>
+      </div>
+      <div class="sets-grid">
+        ${[1,2,3].map(s => `
+        <div class="set-cell">
+          <div class="set-label">Set ${s}</div>
+          <div class="set-inputs">
+            <input class="set-input" type="number" inputmode="decimal" placeholder="lbs"
+              id="${type}-${idx}-w${s}" value="${d['w'+s]||''}" onfocus="this.select()">
+          </div>
+          <div class="set-inputs" style="margin-top:4px">
+            <input class="set-input" type="number" inputmode="numeric" placeholder="reps"
+              id="${type}-${idx}-r${s}" value="${d['r'+s]||''}" onfocus="this.select()">
+          </div>
+          <div class="set-sub">wt · reps</div>
+        </div>`).join('')}
+      </div>
+      <div class="set-notes">
+        <input type="text" placeholder="Notes…" id="${type}-${idx}-notes" value="${d.notes||''}">
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildCardio() {
+  const container = document.getElementById('cardio-sessions');
+  const stored = loadSync('cardio_last') || {};
+
+  container.innerHTML = CARDIO_TYPES.map((ct, idx) => {
+    const d = stored['ct'+idx] || {};
+    return `
+    <div class="cardio-card">
+      <div class="cardio-header">${ct.name} <span style="font-size:12px;font-weight:400;color:var(--text3)">— ${ct.hint}</span></div>
+      <div class="cardio-grid">
+        <div class="cardio-cell">
+          <div class="cardio-label">Duration (min)</div>
+          <input class="cardio-input" type="number" inputmode="numeric" placeholder="—" id="cardio-${idx}-dur" value="${d.dur||''}" onfocus="this.select()">
+        </div>
+        <div class="cardio-cell">
+          <div class="cardio-label">Avg HR</div>
+          <input class="cardio-input" type="number" inputmode="numeric" placeholder="—" id="cardio-${idx}-hr" value="${d.hr||''}" onfocus="this.select()">
+        </div>
+        <div class="cardio-cell">
+          <div class="cardio-label">Distance</div>
+          <input class="cardio-input" type="text" inputmode="decimal" placeholder="—" id="cardio-${idx}-dist" value="${d.dist||''}" onfocus="this.select()">
+        </div>
+        <div class="cardio-cell">
+          <div class="cardio-label">Calories</div>
+          <input class="cardio-input" type="number" inputmode="numeric" placeholder="—" id="cardio-${idx}-cal" value="${d.cal||''}" onfocus="this.select()">
+        </div>
+        <div class="cardio-cell" style="grid-column:span 2">
+          <div class="cardio-label">Notes</div>
+          <input class="cardio-input" type="text" placeholder="How did it feel?" id="cardio-${idx}-notes" value="${d.notes||''}">
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildBodyMetrics() {
+  const container = document.getElementById('body-metrics');
+  const stored = loadSync('body_last') || {};
+
+  container.innerHTML = BODY_METRICS.map(m => `
+    <div class="metric-card${m.full ? ' full' : ''}">
+      <div class="metric-icon">${m.icon}</div>
+      <div class="metric-label">${m.label}${m.unit ? ' ('+m.unit+')' : ''}</div>
+      <input class="metric-input" type="${m.key==='notes'?'text':'number'}"
+        inputmode="${m.key==='notes'?'text':'decimal'}"
+        placeholder="—" id="body-${m.key}"
+        value="${stored[m.key]||''}" onfocus="${m.key!=='notes'?'this.select()':''}">
+    </div>
+  `).join('');
+}
+
+// ── Save ──────────────────────────────────────────────────────────────────────
+
+async function saveWorkout(type) {
+  let data = {};
+  const date = document.getElementById(type + '-date')?.value || new Date().toISOString().slice(0,10);
+
+  if (['push','pull','legs'].includes(type)) {
+    const exList = type==='push' ? PUSH_EXERCISES : type==='pull' ? PULL_EXERCISES : LEGS_EXERCISES;
+    exList.forEach((ex, idx) => {
+      data['ex'+idx] = {
+        name: ex.name,
+        target: ex.target,
+        w1: document.getElementById(`${type}-${idx}-w1`)?.value || '',
+        r1: document.getElementById(`${type}-${idx}-r1`)?.value || '',
+        w2: document.getElementById(`${type}-${idx}-w2`)?.value || '',
+        r2: document.getElementById(`${type}-${idx}-r2`)?.value || '',
+        w3: document.getElementById(`${type}-${idx}-w3`)?.value || '',
+        r3: document.getElementById(`${type}-${idx}-r3`)?.value || '',
+        notes: document.getElementById(`${type}-${idx}-notes`)?.value || '',
+      };
+    });
+  } else if (type === 'cardio') {
+    CARDIO_TYPES.forEach((ct, idx) => {
+      data['ct'+idx] = {
+        name: ct.name,
+        dur:   document.getElementById(`cardio-${idx}-dur`)?.value || '',
+        hr:    document.getElementById(`cardio-${idx}-hr`)?.value || '',
+        dist:  document.getElementById(`cardio-${idx}-dist`)?.value || '',
+        cal:   document.getElementById(`cardio-${idx}-cal`)?.value || '',
+        notes: document.getElementById(`cardio-${idx}-notes`)?.value || '',
+      };
+    });
+  } else if (type === 'body') {
+    BODY_METRICS.forEach(m => {
+      data[m.key] = document.getElementById(`body-${m.key}`)?.value || '';
+    });
+  }
+
+  await save(type + '_last', data);
+  await appendHistory(type, date, data);
+
+  const dayIdx = (new Date().getDay() + 6) % 7;
+  const logged = loadSync('week_logged') || {};
+  logged[dayIdx] = type;
+  await save('week_logged', logged);
+  renderWeekDots();
+
+  showToast('✓ Saved!');
+}
+
+// ── History Renderer ──────────────────────────────────────────────────────────
+
+const TYPE_META = {
+  push:    { label: 'Push',         color: 'var(--push)',   bg: 'var(--push-bg)'   },
+  pull:    { label: 'Pull',         color: 'var(--pull)',   bg: 'var(--pull-bg)'   },
+  legs:    { label: 'Legs',         color: 'var(--legs)',   bg: 'var(--legs-bg)'   },
+  cardio:  { label: 'Cardio',       color: 'var(--cardio)', bg: 'var(--cardio-bg)' },
+  body:    { label: 'Body',         color: 'var(--body)',   bg: 'var(--body-bg)'   },
+};
+
+function renderHistoryEntry(entry) {
+  const meta = TYPE_META[entry.type] || { label: entry.type, color: 'var(--text2)', bg: 'var(--surface2)' };
+  const dateFormatted = new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+
+  let rowsHTML = '';
+
+  if (['push','pull','legs'].includes(entry.type)) {
+    const exList = entry.type==='push' ? PUSH_EXERCISES : entry.type==='pull' ? PULL_EXERCISES : LEGS_EXERCISES;
+    exList.forEach((ex, idx) => {
+      const d = entry.data['ex'+idx] || {};
+      const sets = [1,2,3].map(s => {
+        const w = d['w'+s]; const r = d['r'+s];
+        if (!w && !r) return null;
+        return `${w||'—'}lbs×${r||'—'}`;
+      }).filter(Boolean).join('  ');
+      if (sets || d.notes) {
+        rowsHTML += `<div class="history-row">
+          <div class="history-row-name">${ex.name}</div>
+          <div class="history-row-vals">${sets || '—'}</div>
+        </div>`;
+      }
+    });
+  } else if (entry.type === 'cardio') {
+    CARDIO_TYPES.forEach((ct, idx) => {
+      const d = entry.data['ct'+idx] || {};
+      if (d.dur || d.hr || d.dist) {
+        const parts = [];
+        if (d.dur)  parts.push(`${d.dur}min`);
+        if (d.hr)   parts.push(`${d.hr}bpm`);
+        if (d.dist) parts.push(`${d.dist}`);
+        if (d.cal)  parts.push(`${d.cal}kcal`);
+        rowsHTML += `<div class="history-row">
+          <div class="history-row-name">${ct.name}</div>
+          <div class="history-row-vals">${parts.join('  ')}</div>
+        </div>`;
+      }
+    });
+  } else if (entry.type === 'body') {
+    BODY_METRICS.filter(m => m.key !== 'notes').forEach(m => {
+      const val = entry.data[m.key];
+      if (val) {
+        rowsHTML += `<div class="history-row">
+          <div class="history-row-name">${m.icon} ${m.label}</div>
+          <div class="history-row-vals">${val} ${m.unit}</div>
+        </div>`;
+      }
+    });
+    if (entry.data.notes) {
+      rowsHTML += `<div class="history-row">
+        <div class="history-row-name">📝 Notes</div>
+        <div class="history-row-vals" style="font-family:'DM Sans',sans-serif;font-size:12px;max-width:55%;text-align:right">${entry.data.notes}</div>
+      </div>`;
+    }
+  }
+
+  if (!rowsHTML) rowsHTML = '<div style="font-size:13px;color:var(--text3);padding:4px 0">No data entered</div>';
+
+  const entryId = `${entry.type}_${entry.date}`;
+  return `
+    <div class="history-entry" id="he-${entryId}">
+      <div class="history-entry-header">
+        <div class="history-entry-date">${dateFormatted}</div>
+        <div class="history-entry-tag" style="background:${meta.color}">${meta.label}</div>
+      </div>
+      <div class="history-entry-body">
+        ${rowsHTML}
+        <button class="history-delete-btn" onclick="deleteHistoryEntry('${entry.type}','${entry.date}')">Delete entry</button>
+      </div>
+    </div>`;
+}
+
+function renderHistory() {
+  const container = document.getElementById('history-content');
+  const all = loadSync('history') || [];
+
+  if (all.length === 0) {
+    container.innerHTML = `<div class="history-empty"><span>📋</span>No workouts saved yet.<br>Log a session to see it here.</div>`;
+    return;
+  }
+
+  // Group by type
+  const groups = {};
+  all.forEach(e => {
+    if (!groups[e.type]) groups[e.type] = [];
+    groups[e.type].push(e);
+  });
+
+  const order = ['push','pull','legs','cardio','body'];
+  let html = '';
+  order.forEach(type => {
+    if (!groups[type] || groups[type].length === 0) return;
+    const meta = TYPE_META[type];
+    html += `<div class="history-section">
+      <div class="history-section-title" style="color:${meta.color}">${meta.label} Day</div>
+      ${groups[type].map(e => renderHistoryEntry(e)).join('')}
+    </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+async function deleteHistoryEntry(type, date) {
+  if (!confirm('Delete this entry?')) return;
+  const all = loadSync('history') || [];
+  await save('history', all.filter(e => !(e.type === type && e.date === date)));
+  renderHistory();
+  updateStorageStatus();
+  showToast('Deleted');
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ── Tab Switching ─────────────────────────────────────────────────────────────
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+  document.getElementById('scroll-area').scrollTop = 0;
+
+  if (tab === 'history') renderHistory();
+  if (tab === 'settings') updateStorageStatus();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await openIDB(); // warm up IndexedDB connection
+  setupDates();
+  renderTodayWidget();
+  buildExercises('push', PUSH_EXERCISES);
+  buildExercises('pull', PULL_EXERCISES);
+  buildExercises('legs', LEGS_EXERCISES);
+  buildCardio();
+  buildBodyMetrics();
+  renderWeekDots();
+});
+</script>
+</body>
+</html>
